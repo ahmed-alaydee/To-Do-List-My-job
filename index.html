@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Todo List Ahmed Work</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ======================= */
+ 
+    :root{
+      /* semantic tokens */
+      --bg: #0e1220;          /* surfaces */
+      --bg-2:#0b0f1b;
+      --panel:#151b2f;        /* elevated */
+      --panel-2:#1a2140;
+      --text:#e7edff;         /* text */
+      --muted:#a5b1d8;        /* secondary */
+      --line: rgba(255,255,255,.08); /* borders */
+      --accent:#6dd6ff;       /* primary */
+      --accent-2:#9bffdc;     /* primary alt */
+      --ok:#33d69f;           /* success */
+      --warn:#ffb54b;         /* warning */
+      --danger:#ff6b6b;       /* danger */
+      --radius-lg:20px;
+      --radius:12px;
+      --radius-sm:10px;
+      --shadow: 0 30px 60px rgba(0,0,0,.45), 0 12px 24px rgba(0,0,0,.35);
+      --speed:.25s;           /* transition speed */
+      --font-ar: "Cairo", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      --font-en: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+    /* Light theme overrides */
+    .theme-light{
+      --bg: #f6f7fb;
+      --bg-2:#eef1f8;
+      --panel:#ffffff;
+      --panel-2:#f8faff;
+      --text:#19233c;
+      --muted:#64708d;
+      --line: rgba(0,0,0,.08);
+      --accent:#4aa8ff;
+      --accent-2:#4bf0c2;
+      --shadow: 0 24px 48px rgba(0,0,0,.08), 0 8px 16px rgba(0,0,0,.06);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:
+      radial-gradient(900px 500px at 120% -20%, #24335d 0%, transparent 60%),
+      radial-gradient(900px 500px at -20% 120%, #1b274a 0%, transparent 60%),
+      var(--bg);
+      color:var(--text);
+      font-family:var(--font-ar);
+      overflow:hidden;
+      transition: background-color var(--speed), color var(--speed), filter .3s ease;
+    }
+    .theme-light body{background:
+      radial-gradient(900px 500px at 120% -20%, #cfe7ff 0%, transparent 60%),
+      radial-gradient(900px 500px at -20% 120%, #e2f8ff 0%, transparent 60%),
+      var(--bg);
+    }
+
+    /* Nice motion */
+    @keyframes pop{from{transform:scale(.98);opacity:.0}to{transform:scale(1);opacity:1}}
+    @keyframes fadeUp{from{transform:translateY(6px);opacity:.0}to{transform:translateY(0);opacity:1}}
+    @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(109,214,255,.0)}50%{box-shadow:0 0 0 6px rgba(109,214,255,.08)}}
+
+    /* ======================= */
+    /*         LAYOUT          */
+    /* ======================= */
+    .app{display:grid;grid-template-columns:320px 1fr;gap:18px;height:100vh;padding:18px}
+    .panel{background:linear-gradient(180deg,var(--panel),var(--panel-2));border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden}
+
+    /* ======================= */
+    /*        SIDEBAR          */
+    /* ======================= */
+    .sidebar{display:flex;flex-direction:column}
+    .sb-head{display:flex;align-items:center;gap:12px;padding:18px;border-bottom:1px solid var(--line)}
+    .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#0c132b;font-weight:900;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+    .brand{font-weight:800;letter-spacing:.3px}
+
+    .quick{display:flex;gap:10px;padding:12px 18px;border-bottom:1px dashed var(--line)}
+    .chip{flex:1;background:color-mix(in oklab, var(--panel) 70%, black 10%);
+      border:1px dashed var(--line);padding:10px 12px;border-radius:14px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;transition:transform var(--speed), border-color var(--speed), filter var(--speed)}
+    .chip:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.18);filter:brightness(1.05)}
+
+    .projects-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px;color:var(--muted);font-size:13px}
+    .projects{padding:8px 10px 18px 10px;overflow:auto}
+    .proj{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:10px;border:1px solid transparent;padding:12px;border-radius:14px;cursor:pointer;transition:background var(--speed), transform var(--speed);animation:fadeUp .25s ease}
+    .proj:hover{background:color-mix(in oklab, var(--panel) 90%, black 5%)}
+    .proj.active{background:color-mix(in oklab, var(--panel) 85%, black 5%);border-color:var(--line)}
+    .proj .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+    .proj .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .proj .count{font-size:12px;color:var(--muted)}
+
+    .add-proj{margin:10px;padding:12px 14px;background:color-mix(in oklab, var(--panel) 88%, black 12%);border:1px dashed var(--line);border-radius:14px;display:flex;align-items:center;gap:10px;color:var(--muted);cursor:pointer;transition:filter var(--speed),transform var(--speed); animation:pulseGlow 2.5s infinite}
+    .add-proj:hover{filter:brightness(1.07);transform:translateY(-1px)}
+
+    /* ======================= */
+    /*          MAIN           */
+    /* ======================= */
+    .main{position:relative;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+    .title{display:flex;align-items:center;gap:12px}
+    .title h1{margin:0;font-size:26px;letter-spacing:.2px}
+    .badge{font-size:12px;color:#0a142a;background:linear-gradient(135deg,var(--accent),var(--accent-2));padding:6px 10px;border-radius:999px;font-weight:800}
+
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:0;border-radius:12px;padding:10px 12px;background:color-mix(in oklab, var(--panel) 88%, black 12%);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px;transition:transform var(--speed), background var(--speed), filter var(--speed)}
+    .btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+    .btn.primary{background:linear-gradient(135deg,#22315c 0%, #1a2547 60%)}
+
+    .content{display:grid;grid-template-rows:auto auto 1fr;min-height:0}
+
+    .toolbar{display:flex;gap:8px;align-items:center;padding:10px 22px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+    .toolbar .field{min-width:220px}
+
+    /* Composer */
+    .composer{padding:14px 22px;display:grid;grid-template-columns:1fr 150px 150px auto;gap:12px;border-bottom:1px dashed var(--line)}
+    .field, .select{background:color-mix(in oklab, var(--panel) 88%, black 12%);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);outline:none}
+    .select{appearance:none}
+    .add-btn{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b1126;border:0;border-radius:12px;padding:0 16px;font-weight:800;cursor:pointer;transition:transform var(--speed), box-shadow var(--speed)}
+    .add-btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(0,0,0,.35)}
+
+    /* Tasks */
+    .tasks{overflow:auto;padding:12px 14px 30px}
+    .task{display:grid;grid-template-columns:28px 1fr 120px 110px 120px 110px;gap:10px;align-items:center;padding:14px;border-radius:14px;background:color-mix(in oklab, var(--panel) 94%, black 6%);border:1px solid transparent;margin:10px 6px;animation:pop .2s ease;transition:border-color var(--speed), transform var(--speed), background var(--speed)}
+    .task:hover{border-color:var(--line);transform:translateY(-1px)}
+
+    .ck{appearance:none;width:20px;height:20px;border-radius:6px;border:2px solid #6f7aa3;background:transparent;display:grid;place-items:center;cursor:pointer;transition:all var(--speed)}
+    .ck:checked{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+    .ck:checked::after{content:"✓";font-weight:900;color:#0b1226;font-size:14px;transform:translateY(-1px)}
+
+    .t-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .t-title.completed{color:var(--muted);text-decoration:line-through;opacity:.9}
+    .chip-pri{padding:6px 10px;border-radius:999px;font-size:12px;justify-self:start}
+    .p1{background:rgba(255,107,107,.15);color:#ff9d9d}
+    .p2{background:rgba(255,181,75,.15);color:#ffd59a}
+    .p3{background:rgba(51,214,159,.15);color:#b7f5e1}
+
+    .date{color:var(--muted);font-size:12px}
+    .status{font-size:12px;color:#9ad0ff}
+    .row-actions{display:flex;gap:8px;justify-self:end}
+    .icon-btn{background:color-mix(in oklab, var(--panel) 88%, black 12%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--text)}
+    .icon-btn:hover{filter:brightness(1.06)}
+    .icon-btn.danger{border-color:rgba(255,107,107,.35)}
+
+    .empty{padding:60px 10px;text-align:center;color:var(--muted)}
+
+    /* Edit Sheet */
+    .overlay{position:fixed;inset:0;background:rgba(12,17,38,.6);display:none;align-items:flex-end;justify-content:center}
+    .overlay.show{display:flex}
+    .sheet{width:min(760px,92vw);background:linear-gradient(180deg,var(--panel),var(--panel-2));border-radius:22px 22px 0 0;padding:18px 18px 24px;box-shadow:var(--shadow);animation:rise .25s ease}
+    @keyframes rise{from{transform:translateY(12px);opacity:.8}to{transform:translateY(0);opacity:1}}
+    .sheet h3{margin:6px 0 10px}
+    .sheet .grid{display:grid;grid-template-columns:1fr 180px 180px;gap:12px}
+    .sheet textarea{grid-column:1/-1;min-height:110px;resize:vertical}
+    .sheet .actions{justify-content:flex-end}
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{height:10px;width:10px}
+    ::-webkit-scrollbar-thumb{background:#1b2442;border-radius:20px}
+
+    /* Responsive */
+    @media (max-width: 960px){
+      .app{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .task{grid-template-columns:24px 1fr 100px 100px 110px 90px}
+      .composer{grid-template-columns:1fr 140px 120px auto}
+    }
+
+    /* ======================= */
+    /*   RESPONSIVE ENHANCE    */
+    /*   (CSS-ONLY OVERRIDES)  */
+    /* ======================= */
+    /* Use dynamic viewport units to avoid mobile 100vh bugs */
+    @supports (height: 100dvh){
+      .app{height:100dvh}
+    }
+
+    /* Better scaling on medium screens */
+    @media (max-width:1200px){
+      .app{grid-template-columns:280px 1fr}
+      .task{grid-template-columns:24px 1fr 110px 100px 110px auto}
+    }
+
+    /* Make page scrollable on small phones */
+    @media (max-width: 860px){
+      body{overflow:auto}
+      .topbar{gap:8px;flex-wrap:wrap}
+      .title h1{font-size:clamp(18px,4.5vw,24px)}
+    }
+
+    /* Stack toolbars nicely */
+    @media (max-width: 760px){
+      .toolbar{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:auto}
+      .toolbar .field{min-width:unset}
+      #search{grid-column:1/-1}
+      .composer{grid-template-columns:1fr;grid-auto-rows:auto}
+      .add-btn{height:44px}
+    }
+
+    /* Reflow task row into two-line card on narrow screens */
+    @media (max-width: 620px){
+      .tasks{padding:10px}
+      .task{
+        grid-template-columns:24px 1fr; /* two columns */
+        grid-template-areas:
+          "ck title"
+          "ck pri"
+          "ck date"
+          "ck status"
+          "ck actions";
+        align-items:start
+      }
+      .task > :nth-child(1){grid-area:ck}
+      .task > :nth-child(2){grid-area:title}
+      .task > :nth-child(3){grid-area:pri}
+      .task > :nth-child(4){grid-area:date}
+      .task > :nth-child(5){grid-area:status}
+      .task > :nth-child(6){grid-area:actions;justify-self:start}
+      .t-title{white-space:normal}
+    }
+
+    /* Compress buttons text and paddings for extra-small devices */
+    @media (max-width: 440px){
+      .actions .btn span{display:none}
+      .btn{padding:10px}
+      .badge{padding:4px 8px;font-size:11px}
+      .sheet{width:min(720px,96vw)}
+      .sheet .grid{grid-template-columns:1fr;grid-auto-rows:auto}
+    }
+
+    /* Ultra-small screens support */
+    @media (max-width: 340px){
+      .topbar{padding:14px}
+      .toolbar{padding:10px 14px}
+      .composer{padding:12px 14px}
+      .task{margin:8px 4px}
+    }
+
+
+
+
+
+    html, body { height:auto; }
+body{ overflow:auto; -webkit-text-size-adjust:100%; }
+@supports (height: 100dvh){
+  .app{ height:100dvh; }
+}
+
+/* مسافات/أبعاد مرنة */
+.app{
+  padding:clamp(10px,2.2vw,18px);
+  gap:clamp(10px,1.6vw,18px);
+  grid-template-columns:minmax(0,320px) 1fr;
+}
+.panel{ border-radius:clamp(14px,2.2vw,20px); }
+
+/* أزرار الهيدر */
+.actions{ gap:6px; flex-wrap:wrap; }
+.btn{ padding:10px 12px; font-size:13px; gap:6px; }
+
+/* أدوات البحث والفلترة */
+.toolbar{
+  display:grid;
+  grid-template-columns:1fr auto auto;
+  gap:8px;
+}
+.toolbar .field{ min-width:0; }
+#search{ width:100%; }
+
+/* محرر الإضافة */
+.composer{
+  grid-template-columns:1fr 160px 150px auto;
+  gap:10px;
+}
+
+/* صف المهمة الافتراضي على الشاشات الكبيرة */
+.task{
+  grid-template-columns:28px 1fr 120px 110px 120px 110px;
+  gap:10px;
+}
+
+/* شاشات تحت 1200px */
+@media (max-width:1200px){
+  .app{ grid-template-columns:280px 1fr; }
+  .task{
+    grid-template-columns:24px 1fr 110px 100px 110px auto;
+  }
+}
+
+/* شاشات تحت 960px: إخفاء الشريط الجانبي + ترتيب العناصر */
+@media (max-width:960px){
+  .app{ grid-template-columns:1fr; }
+  .sidebar{ display:none; }
+  .topbar{ gap:8px; flex-wrap:wrap; }
+  .title h1{ font-size:clamp(18px,4.2vw,24px); }
+  .composer{ grid-template-columns:1fr 150px 140px auto; }
+}
+
+/* شاشات تحت 760px: الأدوات تبقى في سطرين والكمبوزر عمود واحد */
+@media (max-width:760px){
+  .toolbar{
+    grid-template-columns:1fr 1fr;
+    grid-auto-rows:auto;
+  }
+  #search{ grid-column:1/-1; }
+  .composer{
+    grid-template-columns:1fr;
+    grid-auto-rows:auto;
+  }
+  .add-btn{ height:44px; }
+}
+
+/* شاشات تحت 620px: تحويل صف المهمة إلى كارد متعددة الأسطر بدون تغيير DOM */
+@media (max-width:620px){
+  .tasks{ padding:10px; }
+  .task{
+    grid-template-columns:24px 1fr;
+    grid-template-areas:
+      "ck title"
+      "ck pri"
+      "ck date"
+      "ck status"
+      "ck actions";
+    align-items:start;
+    row-gap:6px;
+  }
+  .task > :nth-child(1){ grid-area:ck; }
+  .task > :nth-child(2){ grid-area:title; }
+  .task > :nth-child(3){ grid-area:pri; justify-self:start; }
+  .task > :nth-child(4){ grid-area:date; }
+  .task > :nth-child(5){ grid-area:status; }
+  .task > :nth-child(6){ grid-area:actions; justify-self:start; }
+  .t-title{ white-space:normal; }
+}
+
+/* شاشات تحت 440px: نصوص الأزرار تختفي وتكبير حقول الإدخال لمنع زووم iOS */
+@media (max-width:440px){
+  .actions .btn span{ display:none; }
+  .btn{ padding:10px; }
+  input, select, textarea{ font-size:16px; }
+  .badge{ padding:4px 8px; font-size:11px; }
+  .sheet{ width:min(720px,96vw); }
+  .sheet .grid{ grid-template-columns:1fr; grid-auto-rows:auto; }
+}
+
+/* شاشات تحت 360px: ضغط إضافي للمسافات */
+@media (max-width:360px){
+  .topbar{ padding:14px; }
+  .toolbar{ padding:10px 14px; }
+  .composer{ padding:12px 14px; }
+  .task{ margin:8px 4px; }
+}
+
+/* مساحة آمنة لآيفون ذات النوتش */
+body{ padding-bottom:env(safe-area-inset-bottom); }
+  </style>
+
+
+
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar panel" aria-label="Sidebar">
+      <div class="sb-head">
+        <div class="logo" aria-hidden="true">R</div>
+        <div>
+          <div class="brand" data-i18n="brand">رايق</div>
+          <div style="font-size:12px;color:var(--muted)" data-i18n="subtitle">مدير مهام بالمشاريع</div>
+        </div>
+      </div>
+
+      <div class="quick" role="group" aria-label="Quick filters">
+        <button class="chip" id="inboxChip">📥 <span data-i18n="inbox">علبة الوارد</span></button>
+        <button class="chip" id="todayChip">📅 <span data-i18n="today">اليوم</span></button>
+      </div>
+
+      <div class="projects-head">
+        <span data-i18n="myProjects">مشاريعي</span>
+        <small id="projTotal">0</small>
+      </div>
+      <div id="projects" class="projects"></div>
+      <button class="add-proj" id="addProjectBtn">➕ <span data-i18n="addProject">إضافة مشروع</span></button>
+    </aside>
+
+    <!-- Main -->
+    <main class="main panel">
+      <div class="topbar">
+        <div class="title">
+          <h1 id="pageTitle" data-i18n="inbox">علبة الوارد</h1>
+          <span class="badge" id="counter">0</span>
+        </div>
+        <div class="actions">
+          <button class="btn" id="themeToggle" title="Theme">🌓 <span data-i18n="theme">الوضع</span></button>
+          <button class="btn" id="langToggle" title="Language">🌐 <span id="langLabel">AR</span></button>
+          <button class="btn" id="renameProjectBtn" title="إعادة تسمية المشروع">✏️ <span data-i18n="rename">إعادة تسمية</span></button>
+          <button class="btn" id="deleteProjectBtn" title="حذف المشروع">🗑️ <span data-i18n="delete">حذف</span></button>
+        </div>
+      </div>
+
+      <section class="content">
+        <div class="toolbar">
+          <input class="field" id="search" placeholder="🔎" aria-label="Search" />
+          <select class="select" id="filter">
+            <option value="all" data-i18n="f_all">الكل</option>
+            <option value="today" data-i18n="f_today">اليوم</option>
+            <option value="overdue" data-i18n="f_overdue">متأخرة</option>
+            <option value="open" data-i18n="f_open">غير مكتملة</option>
+            <option value="done" data-i18n="f_done">منجزة</option>
+          </select>
+          <select class="select" id="sort">
+            <option value="created" data-i18n="s_created">الأحدث إنشاءً</option>
+            <option value="due" data-i18n="s_due">أقرب موعد</option>
+            <option value="priority" data-i18n="s_priority">الأعلى أولوية</option>
+            <option value="title" data-i18n="s_title">بالاسم</option>
+          </select>
+        </div>
+
+        <form id="composer" class="composer" autocomplete="off">
+          <input class="field" name="title" placeholder="أضف مهمة…" required data-i18n-placeholder="addTaskPH" />
+          <input class="field" type="date" name="due" />
+          <select class="select" name="priority">
+            <option value="3" data-i18n="p_normal">أولوية عادية</option>
+            <option value="2" data-i18n="p_medium">متوسطة</option>
+            <option value="1" data-i18n="p_high">مرتفعة</option>
+          </select>
+          <button class="add-btn" type="submit" data-i18n="add">إضافة</button>
+        </form>
+
+        <div id="tasks" class="tasks" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Sheet -->
+  <div class="overlay" id="overlay" aria-modal="true" role="dialog" aria-labelledby="editTitleLabel">
+    <div class="sheet">
+      <h3 id="editTitleLabel" data-i18n="editTask">تعديل المهمة</h3>
+      <div class="grid">
+        <input id="editTitle" class="field" />
+        <input id="editDue" class="field" type="date" />
+        <select id="editPriority" class="select">
+          <option value="3" data-i18n="p_normal">أولوية عادية</option>
+          <option value="2" data-i18n="p_medium">متوسطة</option>
+          <option value="1" data-i18n="p_high">مرتفعة</option>
+        </select>
+        <textarea id="editNotes" class="field" placeholder="ملاحظات" data-i18n-placeholder="notesPH"></textarea>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn" id="closeSheet" data-i18n="close">إغلاق</button>
+        <button class="btn primary" id="saveEdit" data-i18n="save">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // =======================
+  //   UTILITIES & STORAGE
+  // =======================
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const todayISO = () => new Date().toISOString().slice(0,10);
+
+  const LS_KEY = 'raeq.v2';
+  const store = {
+    get(){
+      try{ return JSON.parse(localStorage.getItem(LS_KEY)) || { projects:[], inbox:[] , current:null, theme:null, lang:'ar' }; }
+      catch{ return { projects:[], inbox:[], current:null, theme:null, lang:'ar' }; }
+    },
+    set(data){ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+  }
+
+  // Date helpers
+  const isSameDay = (aISO, bISO) => !!aISO && !!bISO && aISO === bISO;
+  const isOverdue = (iso) => iso && iso < todayISO();
+
+  // i18n dictionary
+  const dict = {
+    ar: {
+      brand: 'رايق', subtitle: 'مدير مهام بالمشاريع', inbox: 'علبة الوارد', today: 'اليوم', myProjects:'مشاريعي', addProject:'إضافة مشروع',
+      theme:'الوضع', rename:'إعادة تسمية', delete:'حذف', editTask:'تعديل المهمة', close:'إغلاق', save:'حفظ', add:'إضافة',
+      f_all:'الكل', f_today:'اليوم', f_overdue:'متأخرة', f_open:'غير مكتملة', f_done:'منجزة',
+      s_created:'الأحدث إنشاءً', s_due:'أقرب موعد', s_priority:'الأعلى أولوية', s_title:'بالاسم',
+      p_high:'مرتفعة', p_medium:'متوسطة', p_normal:'أولوية عادية',
+      addTaskPH:'أضف مهمة…', notesPH:'ملاحظات',
+      none:'لا توجد مهام بعد — أضف أول مهمة لك ✨', fromElse:'من مشروع/علبة أخرى', status_done:'منجزة ✅', status_open:'قيد التنفيذ',
+      confirmDelTask:'حذف هذه المهمة؟', confirmDelProject:'متأكد من حذف المشروع وكل مهامه؟', newProject:'اسم المشروع؟', renameProject:'اسم جديد للمشروع',
+      projects:'مشاريعي'
+    },
+    en: {
+      brand: 'Raeq', subtitle: 'Project-based Tasks', inbox:'Inbox', today:'Today', myProjects:'My Projects', addProject:'Add Project',
+      theme:'Theme', rename:'Rename', delete:'Delete', editTask:'Edit Task', close:'Close', save:'Save', add:'Add',
+      f_all:'All', f_today:'Today', f_overdue:'Overdue', f_open:'Open', f_done:'Done',
+      s_created:'Newest', s_due:'Due soon', s_priority:'Priority', s_title:'Title',
+      p_high:'High', p_medium:'Medium', p_normal:'Normal',
+      addTaskPH:'Add a task…', notesPH:'Notes',
+      none:"No tasks yet — add your first one ✨", fromElse:'From another list/project', status_done:'Done ✅', status_open:'In progress',
+      confirmDelTask:'Delete this task?', confirmDelProject:'Delete project and all its tasks?', newProject:'Project name?', renameProject:'New project name',
+      projects:'Projects'
+    }
+  }
+
+  // =======================
+  //        STATE
+  // =======================
+  let state = store.get();
+
+  // theme boot
+  const root = document.documentElement; // for theme class
+  function applyTheme(){
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    const theme = state.theme || (prefersLight ? 'light' : 'dark');
+    root.classList.toggle('theme-light', theme === 'light');
+  }
+
+  // language boot
+  function applyLanguage(){
+    const lang = state.lang || 'ar';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.body.style.fontFamily = lang === 'ar' ? 'var(--font-ar)' : 'var(--font-en)';
+    // translate text nodes
+    $$('[data-i18n]').forEach(el => el.textContent = dict[lang][el.dataset.i18n] || el.textContent);
+    // translate placeholders
+    $$('[data-i18n-placeholder]').forEach(el => el.placeholder = dict[lang][el.dataset.i18nPlaceholder] || el.placeholder);
+    $('#langLabel').textContent = lang.toUpperCase();
+  }
+
+  // =======================
+  //       RENDERING
+  // =======================
+  function renderSidebar(){
+    const list = $('#projects');
+    list.innerHTML = '';
+    state.projects.forEach(p => {
+      const el = document.createElement('button');
+      el.className = 'proj' + (state.current === p.id ? ' active' : '');
+      el.dataset.id = p.id;
+      el.setAttribute('aria-label', p.name);
+      el.innerHTML = `
+        <div class="dot" style="background:${p.color}"></div>
+        <div class="name">${p.name}</div>
+        <div class="count">${p.tasks.filter(t=>!t.completed).length}</div>
+      `;
+      el.addEventListener('click', ()=>openProject(p.id));
+      list.appendChild(el);
+    });
+    $('#projTotal').textContent = state.projects.length;
+  }
+
+  function priLabel(p){
+    const lang = state.lang || 'ar';
+    if(p==1) return dict[lang].p_high; if(p==2) return dict[lang].p_medium; return dict[lang].p_normal;
+  }
+
+  function formatStatus(done){
+    const lang = state.lang || 'ar';
+    return done ? dict[lang].status_done : dict[lang].status_open;
+  }
+
+  function renderMain(){
+    const title = $('#pageTitle');
+    const counter = $('#counter');
+    const tasksWrap = $('#tasks');
+    tasksWrap.innerHTML = '';
+
+    let tasks = [];
+    let canEditProject = false;
+
+    if(state.current){
+      const p = state.projects.find(x=>x.id===state.current);
+      title.textContent = p ? p.name : dict[state.lang].projects;
+      tasks = (p?.tasks)||[];
+      canEditProject = true;
+    }else{
+      title.textContent = dict[state.lang].inbox;
+      tasks = state.inbox;
+    }
+
+    // Search, filter, sort
+    const q = $('#search').value?.toLowerCase().trim();
+    const filter = $('#filter').value;
+    const sort = $('#sort').value;
+
+    tasks = tasks.filter(t => !q || t.title.toLowerCase().includes(q));
+    tasks = tasks.filter(t => {
+      if(filter==='today') return t.due && isSameDay(t.due, todayISO());
+      if(filter==='overdue') return isOverdue(t.due) && !t.completed;
+      if(filter==='open') return !t.completed;
+      if(filter==='done') return t.completed;
+      return true;
+    });
+
+    tasks.sort((a,b)=>{
+      if(sort==='created') return b.createdAt - a.createdAt;
+      if(sort==='due') return (a.due||'') > (b.due||'') ? 1 : -1;
+      if(sort==='priority') return a.priority - b.priority; // 1 high → first
+      if(sort==='title') return a.title.localeCompare(b.title);
+      return 0;
+    });
+
+    counter.textContent = new Intl.NumberFormat(state.lang).format(tasks.length);
+    $('#renameProjectBtn').style.display = canEditProject ? '' : 'none';
+    $('#deleteProjectBtn').style.display = canEditProject ? '' : 'none';
+
+    if(!tasks.length){
+      tasksWrap.innerHTML = `<div class="empty" data-i18n="none">${dict[state.lang].none}</div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    tasks.forEach(task => frag.appendChild(renderTaskRow(task)));
+    tasksWrap.appendChild(frag);
+  }
+
+  function renderTaskRow(task){
+    const row = document.createElement('div');
+    row.className = 'task';
+    row.dataset.id = task.id;
+    row.innerHTML = `
+      <input type="checkbox" class="ck" ${task.completed?'checked':''} aria-label="check" />
+      <div class="t-title ${task.completed?'completed':''}">${task.title}</div>
+      <div class="chip-pri ${task.priority==1?'p1':task.priority==2?'p2':'p3'}">${ priLabel(task.priority) }</div>
+      <div class="date">${ task.due||'—' }</div>
+      <div class="status">${ formatStatus(task.completed) }</div>
+      <div class="row-actions">
+        <button class="icon-btn edit" aria-label="edit">✏️</button>
+        <button class="icon-btn danger del" aria-label="delete">🗑️</button>
+      </div>
+    `;
+    row.querySelector('.ck').addEventListener('change', (e)=>{
+      task.completed = e.target.checked;
+      save(); renderMain();
+    });
+    row.querySelector('.del').addEventListener('click', ()=>{
+      if(confirm(dict[state.lang].confirmDelTask)) removeTask(task.id);
+    });
+    row.querySelector('.edit').addEventListener('click', ()=>openEdit(task));
+    return row;
+  }
+
+  // =======================
+  //      PROJECT OPS
+  // =======================
+  function openProject(id){ state.current = id; save(); renderSidebar(); renderMain(); }
+  function addProject(){
+    const name = prompt(dict[state.lang].newProject);
+    if(!name) return;
+    const p = { id:uid(), name:name.trim(), color: randColor(), tasks:[] };
+    state.projects.push(p);
+    state.current = p.id;
+    save(); renderSidebar(); renderMain();
+  }
+  function renameProject(){
+    if(!state.current) return;
+    const p = state.projects.find(x=>x.id===state.current);
+    const name = prompt(dict[state.lang].renameProject, p.name);
+    if(!name) return;
+    p.name = name.trim(); save(); renderSidebar(); renderMain();
+  }
+  function deleteProject(){
+    if(!state.current) return;
+    const p = state.projects.find(x=>x.id===state.current);
+    if(confirm(dict[state.lang].confirmDelProject)){
+      state.projects = state.projects.filter(x=>x.id!==p.id);
+      state.current = null; save(); renderSidebar(); renderMain();
+    }
+  }
+
+  // =======================
+  //        TASK OPS
+  // =======================
+  function addTask(data){
+    const t = { id:uid(), title:data.title.trim(), due:data.due||'', priority:+data.priority||3, completed:false, notes:'', createdAt:Date.now() };
+    if(state.current){
+      const p = state.projects.find(x=>x.id===state.current);
+      p.tasks.unshift(t);
+    }else{
+      state.inbox.unshift(t);
+    }
+    save(); renderMain();
+  }
+  function removeTask(id){
+    if(state.current){
+      const p = state.projects.find(x=>x.id===state.current);
+      p.tasks = p.tasks.filter(t=>t.id!==id);
+    }else{
+      state.inbox = state.inbox.filter(t=>t.id!==id);
+    }
+    save(); renderMain();
+  }
+
+  // =======================
+  //        EDIT SHEET
+  // =======================
+  let editing = null;
+  function openEdit(task){
+    editing = task;
+    $('#editTitle').value = task.title;
+    $('#editDue').value = task.due;
+    $('#editPriority').value = task.priority;
+    $('#editNotes').value = task.notes||'';
+    $('#overlay').classList.add('show');
+    setTimeout(()=>$('#editTitle').focus(), 50);
+  }
+  function closeEdit(){ $('#overlay').classList.remove('show'); editing = null; }
+  function saveEdit(){
+    if(!editing) return;
+    editing.title = $('#editTitle').value.trim()||editing.title;
+    editing.due = $('#editDue').value;
+    editing.priority = +$('#editPriority').value;
+    editing.notes = $('#editNotes').value.trim();
+    save(); renderMain(); closeEdit();
+  }
+
+  // =======================
+  //         MISC
+  // =======================
+  function randColor(){
+    const colors = ['#6dd6ff','#9bffdc','#ff9d9d','#ffd59a','#b7f5e1','#c6b3ff'];
+    return colors[Math.floor(Math.random()*colors.length)];
+  }
+  function save(){ store.set(state); }
+
+  function showTodayView(){
+    const lang = state.lang;
+    const all = state.inbox.concat(...state.projects.map(p=>p.tasks));
+    const filtered = all.filter(t=>t.due===todayISO());
+    '#pageTitle'
+    $('#pageTitle').textContent = dict[lang].today;
+    $('#counter').textContent = new Intl.NumberFormat(lang).format(filtered.length);
+    const wrap = $('#tasks'); wrap.innerHTML='';
+    if(!filtered.length){ wrap.innerHTML = `<div class="empty">${dict[lang].none}</div>`; return; }
+    filtered.forEach(task=>{
+      const row = document.createElement('div');
+      row.className='task';
+      row.innerHTML = `
+        <input type=\"checkbox\" class=\"ck\" ${task.completed?'checked':''} disabled/>
+        <div class=\"t-title ${task.completed?'completed':''}\">${task.title}</div>
+        <div class=\"chip-pri ${task.priority==1?'p1':task.priority==2?'p2':'p3'}\">${priLabel(task.priority)}</div>
+        <div class=\"date\">${task.due||'—'}</div>
+        <div class=\"status\">${formatStatus(task.completed)}</div>
+        <div class=\"row-actions\"><span style=\"color:var(--muted);font-size:12px\">${dict[lang].fromElse}</span></div>`;
+      wrap.appendChild(row);
+    })
+  }
+
+  // =======================
+  //       EVENTS
+  // =======================
+  $('#addProjectBtn').addEventListener('click', addProject);
+  $('#renameProjectBtn').addEventListener('click', renameProject);
+  $('#deleteProjectBtn').addEventListener('click', deleteProject);
+
+  $('#composer').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    addTask({ title:fd.get('title'), due:fd.get('due'), priority:fd.get('priority') });
+    e.target.reset();
+    e.target.querySelector('[name="title"]').focus();
+  });
+
+  $('#inboxChip').addEventListener('click', ()=>{ state.current=null; save(); renderSidebar(); renderMain(); });
+  $('#todayChip').addEventListener('click', showTodayView);
+
+  $('#closeSheet').addEventListener('click', closeEdit);
+  $('#saveEdit').addEventListener('click', saveEdit);
+  $('#overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeEdit(); });
+
+  // search / filter / sort
+  $('#search').addEventListener('input', ()=>{ requestAnimationFrame(renderMain); });
+  $('#filter').addEventListener('change', renderMain);
+  $('#sort').addEventListener('change', renderMain);
+
+  // Theme toggle
+  $('#themeToggle').addEventListener('click', ()=>{
+    state.theme = (state.theme === 'light') ? 'dark' : 'light';
+    applyTheme(); save();
+  });
+
+  // Language toggle
+  $('#langToggle').addEventListener('click', ()=>{
+    state.lang = (state.lang === 'ar') ? 'en' : 'ar';
+    applyLanguage(); renderSidebar(); renderMain(); save();
+  });
+
+  // Keyboard shortcuts for power users
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='n' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#composer [name="title"]').focus(); }
+    if(e.key==='/' ) { e.preventDefault(); $('#search').focus(); }
+    if(e.key==='Escape') { closeEdit(); }
+  });
+
+  // =======================
+  //          BOOT
+  // =======================
+  (function boot(){
+    // seed: example project if empty
+    const seeded = !state.projects.length && !state.inbox.length;
+    if(seeded){
+      state.projects.push({id:uid(), name:(state.lang==='ar'?'مشروع تجريبي':'Sample Project'), color:randColor(), tasks:[
+        {id:uid(), title:(state.lang==='ar'?'أول مهمة':'First task'), due:'', priority:3, completed:false, notes:'', createdAt:Date.now()},
+        {id:uid(), title:(state.lang==='ar'?'جرّب التأشير كمكتملة':'Try marking as done'), due:'', priority:2, completed:false, notes:'', createdAt:Date.now()}
+      ]});
+      state.current = state.projects[0].id;
+      save();
+    }
+    applyTheme();
+    applyLanguage();
+    renderSidebar();
+    renderMain();
+  })();
+  </script>
+</body>
+</html>
